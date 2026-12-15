@@ -1,0 +1,30 @@
+services:
+  power-monitor:
+    build: .
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 35s
+    env_file:
+      - ${POWER_MONITOR_ENV_FILE:-.env}
+    ports:
+      - "127.0.0.1:8000:${APP_PORT:-8000}"
+    volumes:
+      - monitor-data:/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.getenv('APP_PORT', '8000') + '/health/ready', timeout=2).close()"
+      interval: 15s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  monitor-data:

@@ -1,0 +1,13 @@
+[Unit]
+Description=Резервное копирование SQLite сервиса мониторинга
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/power-monitor
+Environment=BACKUP_SOURCE=compose
+Environment=BACKUP_DIR=/var/backups/power-monitor
+Environment=BACKUP_RETENTION_DAYS=14
+ExecStart=/bin/bash /opt/power-monitor/scripts/backup.sh /data/power-monitor.db
+UMask=0077

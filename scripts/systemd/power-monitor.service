@@ -1,0 +1,25 @@
+[Unit]
+Description=Сервис мониторинга электропитания Power Monitor
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=exec
+DynamicUser=yes
+StateDirectory=power-monitor
+StateDirectoryMode=0750
+WorkingDirectory=/opt/power-monitor
+Environment=APP_HOST=127.0.0.1
+Environment=DATABASE_URL=sqlite+aiosqlite:////var/lib/power-monitor/power-monitor.db
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1
+EnvironmentFile=/etc/power-monitor/power-monitor.env
+ExecStartPre=/opt/power-monitor/.venv/bin/python -m alembic upgrade head
+ExecStart=/opt/power-monitor/.venv/bin/python -m app.main
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=35s
+ProtectHome=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

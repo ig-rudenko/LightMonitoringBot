@@ -1,0 +1,64 @@
+substitutions:
+  device_name: power-monitor
+  mains_input: GPIO4
+
+esphome:
+  name: ${device_name}
+  includes:
+    - uptime.h
+
+esp32:
+  variant: ESP32C3
+  framework:
+    type: esp-idf
+
+logger:
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+http_request:
+  verify_ssl: true
+  timeout: 3s
+  follow_redirects: false
+
+binary_sensor:
+  - platform: gpio
+    id: mains_present
+    internal: true
+    pin:
+      number: ${mains_input}
+      mode: INPUT_PULLDOWN
+    filters:
+      - delayed_on_off: 100ms
+    on_state:
+      - script.execute: report_power
+
+interval:
+  - interval: 30s
+    then:
+      - script.execute: report_power
+
+script:
+  - id: report_power
+    mode: single
+    then:
+      - if:
+          condition:
+            and:
+              - wifi.connected:
+              - lambda: return id(mains_present).has_state();
+          then:
+            - http_request.post:
+                url: !secret power_monitor_url
+                request_headers:
+                  Authorization: !secret power_monitor_authorization
+                  Content-Type: application/json
+                json: |-
+                  const bool has_power = id(mains_present).state;
+                  root["device"] = "${device_name}";
+                  root["mains_power"] = has_power;
+                  root["status"] = has_power ? "power_ok" : "power_lost";
+                  root["source"] = has_power ? "mains" : "battery";
+                  root["uptime_seconds"] = monitor_uptime_seconds();
