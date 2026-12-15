@@ -1,4 +1,5 @@
 import re
+from os import getenv
 from pathlib import Path
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
@@ -19,7 +20,7 @@ SECRETS_DIR = Path("/run/secrets")
 
 class DatabaseSettings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=None if getenv("POWER_MONITOR_DOTENV_DISABLED") == "1" else ".env",
         env_file_encoding="utf-8",
         secrets_dir=SECRETS_DIR if SECRETS_DIR.is_dir() else None,
         extra="ignore",

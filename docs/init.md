@@ -453,7 +453,7 @@ LOG_FORMAT=json
 Предлагаемая структура:
 
 ```text
-power-monitor/
+LightMonitoringBot/
 ├── app/
 │   ├── __init__.py
 │   ├── main.py

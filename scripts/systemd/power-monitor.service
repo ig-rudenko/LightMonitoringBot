@@ -8,13 +8,14 @@ Type=exec
 DynamicUser=yes
 StateDirectory=power-monitor
 StateDirectoryMode=0750
-WorkingDirectory=/opt/power-monitor
+WorkingDirectory=/opt/LightMonitoringBot
 Environment=APP_HOST=127.0.0.1
 Environment=DATABASE_URL=sqlite+aiosqlite:////var/lib/power-monitor/power-monitor.db
 Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1
-EnvironmentFile=/etc/power-monitor/power-monitor.env
-ExecStartPre=/opt/power-monitor/.venv/bin/python -m alembic upgrade head
-ExecStart=/opt/power-monitor/.venv/bin/python -m app.main
+Environment=POWER_MONITOR_DOTENV_DISABLED=1
+EnvironmentFile=/opt/LightMonitoringBot/.env
+ExecStartPre=/opt/LightMonitoringBot/.venv/bin/python -m alembic upgrade head
+ExecStart=/opt/LightMonitoringBot/.venv/bin/python -m app.main
 Restart=on-failure
 RestartSec=5s
 TimeoutStopSec=35s

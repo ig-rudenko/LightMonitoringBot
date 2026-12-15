@@ -31,7 +31,14 @@ flowchart LR
 
 ## Развёртывание
 
+Корневой каталог проекта называется `LightMonitoringBot`. Файл настроек `.env` создаётся в этом каталоге из `.env.example`.
+
 ### Docker Compose
+
+```bash
+git clone https://github.com/ig-rudenko/LightMonitoringBot.git LightMonitoringBot
+cd LightMonitoringBot
+```
 
 1. Выполните `cp .env.example .env` и установите права `chmod 600 .env` на Linux. Задайте два разных токена, например сгенерируйте каждый командой `openssl rand -hex 32`. Укажите параметры Telegram и прокси либо установите `TELEGRAM_ENABLED=false`.
 2. Выполните `docker compose up -d --build --wait`. Перед Uvicorn контейнер выполнит миграции Alembic. SQLite хранится в томе `monitor-data`. HTTP-порт опубликован на `127.0.0.1:8000`.
@@ -40,20 +47,19 @@ flowchart LR
 
 ### Linux без Docker (systemd)
 
-Понадобятся Linux с systemd и `uv`, доступный через `sudo`. Установите файлы проекта из Git в `/opt/power-monitor`. Python 3.14 и виртуальное окружение также будут лежать в этом каталоге.
+Понадобятся Linux с systemd, Git и `uv`. Клонируйте проект в `/opt/LightMonitoringBot`. Python 3.14, виртуальное окружение и `.env` также будут лежать в этом каталоге.
 
 ```bash
-sudo install -d -m 0755 /opt/power-monitor
-git archive HEAD | sudo tar -x --no-same-owner -C /opt/power-monitor
-cd /opt/power-monitor
-sudo env UV_PYTHON_INSTALL_DIR=/opt/power-monitor/.python \
+umask 022
+sudo install -d -m 0755 -o "$(id -u)" -g "$(id -g)" /opt/LightMonitoringBot
+git clone https://github.com/ig-rudenko/LightMonitoringBot.git /opt/LightMonitoringBot
+cd /opt/LightMonitoringBot
+UV_PYTHON_INSTALL_DIR=/opt/LightMonitoringBot/.python \
   uv sync --locked --no-dev --managed-python --python 3.14
-sudo install -d -m 0700 /etc/power-monitor
-sudo install -m 0600 .env.example /etc/power-monitor/power-monitor.env
-sudoedit /etc/power-monitor/power-monitor.env
+test -e .env || install -m 0600 .env.example .env
 ```
 
-В файле настроек укажите `APP_HOST=127.0.0.1`, `DATABASE_URL=sqlite+aiosqlite:////var/lib/power-monitor/power-monitor.db`, два разных Bearer-токена и настройки Telegram. Для запуска без уведомлений установите `TELEGRAM_ENABLED=false`.
+Откройте `.env` и укажите `APP_HOST=127.0.0.1`, `DATABASE_URL=sqlite+aiosqlite:////var/lib/power-monitor/power-monitor.db`, два разных Bearer-токена и настройки Telegram. Для запуска без уведомлений установите `TELEGRAM_ENABLED=false`. systemd читает `/opt/LightMonitoringBot/.env` с правами root и передаёт переменные миграциям и приложению.
 
 ```bash
 sudo install -m 0644 scripts/systemd/power-monitor.service /etc/systemd/system/
@@ -184,11 +190,11 @@ BACKUP_SOURCE=compose BACKUP_DIR=./backups BACKUP_RETENTION_DAYS=14 \
 
 ```bash
 sudo env BACKUP_DIR=/var/backups/power-monitor \
-  BACKUP_PYTHON=/opt/power-monitor/.venv/bin/python \
-  bash /opt/power-monitor/scripts/backup.sh /var/lib/power-monitor/power-monitor.db
+  BACKUP_PYTHON=/opt/LightMonitoringBot/.venv/bin/python \
+  bash /opt/LightMonitoringBot/scripts/backup.sh /var/lib/power-monitor/power-monitor.db
 ```
 
-Примеры ежедневного запуска доступны в [службе systemd](scripts/systemd/power-monitor-backup.service) и [таймере](scripts/systemd/power-monitor-backup.timer). Для установки без Docker из копии службы резервного копирования удалите зависимости от `docker.service`, укажите `Environment=BACKUP_SOURCE=local BACKUP_PYTHON=/opt/power-monitor/.venv/bin/python` и измените путь к БД в `ExecStart` на `/var/lib/power-monitor/power-monitor.db`. Установите файлы в `/etc/systemd/system`, выполните `sudo systemctl daemon-reload` и `sudo systemctl enable --now power-monitor-backup.timer`.
+Примеры ежедневного запуска доступны в [службе systemd](scripts/systemd/power-monitor-backup.service) и [таймере](scripts/systemd/power-monitor-backup.timer). Для установки без Docker из копии службы резервного копирования удалите зависимости от `docker.service`, укажите `Environment=BACKUP_SOURCE=local BACKUP_PYTHON=/opt/LightMonitoringBot/.venv/bin/python` и измените путь к БД в `ExecStart` на `/var/lib/power-monitor/power-monitor.db`. Установите файлы в `/etc/systemd/system`, выполните `sudo systemctl daemon-reload` и `sudo systemctl enable --now power-monitor-backup.timer`.
 
 Для восстановления с Docker сначала создайте свежую резервную копию текущей базы. Проверьте SHA-256 выбранного архива из его каталога. Затем остановите сервис и примените копию:
 
